@@ -263,7 +263,7 @@ class JsonlCallReaderTest {
 	void callReportSerialisesWithSnakeCaseFieldNames() {
 		ObjectMapper mapper = JsonMapper.builder().build();
 		CallReport report = new CallReport(3, "c1", Verdict.FAIL, 80,
-				List.of(new Violation("R1", Severity.HIGH, 2, "evidence", "message")), null);
+				List.of(new Violation("R1", Severity.HIGH, 2, 4, 12, "evidence", "message")), null);
 
 		JsonNode json = mapper.readTree(mapper.writeValueAsString(report));
 
@@ -274,8 +274,10 @@ class JsonlCallReaderTest {
 		assertThat(json.get("risk_score").intValue()).isEqualTo(80);
 		assertThat(json.get("quarantine_reason").isNull()).isTrue();
 		assertThat(json.get("violations").get(0).propertyNames()).containsExactlyInAnyOrder("rule_id", "severity",
-				"turn_index", "evidence", "message");
+				"turn_index", "start", "end", "evidence", "message");
 		assertThat(json.get("violations").get(0).get("turn_index").intValue()).isEqualTo(2);
+		assertThat(json.get("violations").get(0).get("start").intValue()).isEqualTo(4);
+		assertThat(json.get("violations").get(0).get("end").intValue()).isEqualTo(12);
 	}
 
 	private static String idOf(ParsedLine line) {

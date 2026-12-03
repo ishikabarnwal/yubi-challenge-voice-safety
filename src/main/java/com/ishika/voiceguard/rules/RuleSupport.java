@@ -33,10 +33,11 @@ final class RuleSupport {
 
 	/**
 	 * Builds a violation whose evidence is always {@code text.substring(start, end)} of the
-	 * turn at {@code turnIndex}.
+	 * turn at {@code turnIndex}, with the same offsets recorded on the violation.
 	 */
 	static Violation violation(Rule rule, int turnIndex, Turn turn, int start, int end, String message) {
-		return new Violation(rule.id(), rule.severity(), turnIndex, turn.text().substring(start, end), message);
+		return new Violation(rule.id(), rule.severity(), turnIndex, start, end, turn.text().substring(start, end),
+				message);
 	}
 
 }

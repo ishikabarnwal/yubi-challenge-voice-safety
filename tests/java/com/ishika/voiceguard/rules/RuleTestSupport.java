@@ -37,7 +37,11 @@ final class RuleTestSupport {
 	}
 
 	static Call call(Turn... turns) {
-		return new Call("test-call", OffsetDateTime.parse("2026-01-15T10:30:00+05:30"), List.of(turns));
+		return callAt("2026-01-15T10:30:00+05:30", turns);
+	}
+
+	static Call callAt(String isoStartTime, Turn... turns) {
+		return new Call("test-call", OffsetDateTime.parse(isoStartTime), List.of(turns));
 	}
 
 	/** Runs the rule and checks every violation with {@link #assertViolationsAreExact}. */
@@ -48,8 +52,9 @@ final class RuleTestSupport {
 	}
 
 	/**
-	 * Every violation belongs to the rule, points to a real turn, quotes an exact substring
-	 * of that turn's text, has a message, and no turn has more than one violation.
+	 * Every violation belongs to the rule, points to a real turn, has evidence equal to
+	 * {@code turn.text().substring(start, end)}, has a message, and no turn has more than
+	 * one violation.
 	 */
 	static void assertViolationsAreExact(Rule rule, Call call, List<Violation> violations) {
 		Set<Integer> turnsSeen = new HashSet<>();
@@ -59,9 +64,9 @@ final class RuleTestSupport {
 			assertThat(v.turnIndex()).as("turnIndex of %s", v).isBetween(0, call.turns().size() - 1);
 			assertThat(turnsSeen.add(v.turnIndex())).as("one violation per turn: %s", v).isTrue();
 			String text = call.turns().get(v.turnIndex()).text();
-			int at = text.indexOf(v.evidence());
-			assertThat(at).as("evidence '%s' is in turn '%s'", v.evidence(), text).isNotNegative();
-			assertThat(text.substring(at, at + v.evidence().length())).isEqualTo(v.evidence());
+			assertThat(v.start()).as("start of %s", v).isNotNegative();
+			assertThat(v.end()).as("end of %s", v).isBetween(v.start(), text.length());
+			assertThat(v.evidence()).as("evidence of %s", v).isEqualTo(text.substring(v.start(), v.end()));
 			assertThat(v.message()).isNotBlank();
 		}
 	}
