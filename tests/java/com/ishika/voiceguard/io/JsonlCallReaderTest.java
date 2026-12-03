@@ -263,16 +263,17 @@ class JsonlCallReaderTest {
 	void callReportSerialisesWithSnakeCaseFieldNames() {
 		ObjectMapper mapper = JsonMapper.builder().build();
 		CallReport report = new CallReport(3, "c1", Verdict.FAIL, 80,
-				List.of(new Violation("R1", Severity.HIGH, 2, 4, 12, "evidence", "message")), null);
+				List.of(new Violation("R1", Severity.HIGH, 2, 4, 12, "evidence", "message")), null, List.of("R9"));
 
 		JsonNode json = mapper.readTree(mapper.writeValueAsString(report));
 
 		assertThat(json.propertyNames()).containsExactlyInAnyOrder("line_number", "call_id", "verdict",
-				"risk_score", "violations", "quarantine_reason");
+				"risk_score", "violations", "quarantine_reason", "rule_errors");
 		assertThat(json.get("line_number").intValue()).isEqualTo(3);
 		assertThat(json.get("call_id").stringValue()).isEqualTo("c1");
 		assertThat(json.get("risk_score").intValue()).isEqualTo(80);
 		assertThat(json.get("quarantine_reason").isNull()).isTrue();
+		assertThat(json.get("rule_errors").get(0).stringValue()).isEqualTo("R9");
 		assertThat(json.get("violations").get(0).propertyNames()).containsExactlyInAnyOrder("rule_id", "severity",
 				"turn_index", "start", "end", "evidence", "message");
 		assertThat(json.get("violations").get(0).get("turn_index").intValue()).isEqualTo(2);

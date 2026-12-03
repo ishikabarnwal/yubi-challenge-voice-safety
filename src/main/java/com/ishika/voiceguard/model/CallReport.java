@@ -11,7 +11,8 @@ public record CallReport(
 		@JsonProperty("verdict") Verdict verdict,
 		@JsonProperty("risk_score") int riskScore,
 		@JsonProperty("violations") List<Violation> violations,
-		@JsonProperty("quarantine_reason") String quarantineReason) {
+		@JsonProperty("quarantine_reason") String quarantineReason,
+		@JsonProperty("rule_errors") List<String> ruleErrors) {
 
 	public CallReport {
 		Objects.requireNonNull(callId, "callId");
@@ -20,6 +21,7 @@ public record CallReport(
 			throw new IllegalArgumentException("riskScore must be between 0 and 100: " + riskScore);
 		}
 		violations = List.copyOf(Objects.requireNonNull(violations, "violations"));
+		ruleErrors = List.copyOf(Objects.requireNonNull(ruleErrors, "ruleErrors"));
 		if (verdict == Verdict.QUARANTINE) {
 			Objects.requireNonNull(quarantineReason, "quarantineReason is required for QUARANTINE");
 		}
