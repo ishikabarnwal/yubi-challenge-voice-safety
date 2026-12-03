@@ -6,7 +6,7 @@ import java.util.Objects;
 import com.ishika.voiceguard.model.Severity;
 
 public record SensitiveDataRequestConfig(boolean enabled, Severity severity, List<String> items, List<String> requestCues,
-		int requestWindowWords) implements RuleConfig {
+		List<String> requestCuesAfter, int requestWindowWords) implements RuleConfig {
 
 	public static final String ID = "SENSITIVE_DATA_REQUEST";
 
@@ -14,6 +14,7 @@ public record SensitiveDataRequestConfig(boolean enabled, Severity severity, Lis
 		Objects.requireNonNull(severity, "severity");
 		items = List.copyOf(Objects.requireNonNull(items, "items"));
 		requestCues = List.copyOf(Objects.requireNonNull(requestCues, "requestCues"));
+		requestCuesAfter = List.copyOf(Objects.requireNonNull(requestCuesAfter, "requestCuesAfter"));
 	}
 
 	@Override

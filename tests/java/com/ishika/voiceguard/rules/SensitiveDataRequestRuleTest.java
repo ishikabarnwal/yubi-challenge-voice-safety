@@ -70,6 +70,31 @@ class SensitiveDataRequestRuleTest {
 	}
 
 	@Test
+	void hindiAfterCueIsViolation() {
+		List<Violation> violations = checkAgent("Sir, apna OTP share kijiye.");
+
+		assertThat(violations).extracting(Violation::evidence).containsExactly("OTP share kijiye");
+	}
+
+	@Test
+	void hindiAfterCueWithItemPhraseIsViolation() {
+		assertThat(checkAgent("Aapka card number bata dijiye")).extracting(Violation::evidence)
+			.containsExactly("card number bata dijiye");
+	}
+
+	@Test
+	void hindiNegatedRequestIsNotViolation() {
+		assertThat(checkAgent("OTP kabhi share mat kijiye.")).isEmpty();
+		assertThat(checkAgent("Apna OTP kisi ko mat bataiye.")).isEmpty();
+		assertThat(checkAgent("Hum aapka PIN kabhi nahi bhejiye.")).isEmpty();
+	}
+
+	@Test
+	void hindiAfterCueInNextClauseDoesNotCount() {
+		assertThat(checkAgent("Aapka OTP aa gaya hoga. Feedback dijiye.")).isEmpty();
+	}
+
+	@Test
 	void customerTurnDoesNotTrigger() {
 		assertThat(check(rule, call(customer("Should I share my OTP with you?"), agent("No, never.")))).isEmpty();
 	}

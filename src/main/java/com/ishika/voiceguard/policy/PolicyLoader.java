@@ -132,7 +132,7 @@ public final class PolicyLoader {
 
 	private static SensitiveDataRequestConfig parseSensitiveDataRequest(RuleNode r) {
 		return new SensitiveDataRequestConfig(r.enabled(), r.severity(), r.strings("items"), r.strings("request_cues"),
-				r.count("request_window_words"));
+				r.strings("request_cues_after"), r.count("request_window_words"));
 	}
 
 	private static PiiDisclosureConfig parsePiiDisclosure(RuleNode r) {

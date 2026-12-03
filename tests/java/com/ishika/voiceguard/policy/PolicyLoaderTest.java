@@ -94,6 +94,8 @@ class PolicyLoaderTest {
 		assertThat(policy.escalationIgnored().withinAgentTurns()).isEqualTo(2);
 		assertThat(policy.sensitiveDataRequest().requestWindowWords()).isEqualTo(6);
 		assertThat(policy.sensitiveDataRequest().requestCues()).doesNotContain("send");
+		assertThat(policy.sensitiveDataRequest().requestCuesAfter()).contains("share kijiye", "bataiye");
+		assertThat(policy.negation().cues()).contains("mat", "kabhi nahi");
 	}
 
 	// ---- validation ----------------------------------------------------------------
@@ -151,6 +153,12 @@ class PolicyLoaderTest {
 	void turnCountBelowOneFails() {
 		assertRejected(root -> rule(root, "ESCALATION_IGNORED").put("within_agent_turns", 0),
 				"rules.ESCALATION_IGNORED.within_agent_turns");
+	}
+
+	@Test
+	void emptyRequestCuesAfterFails() {
+		assertRejected(root -> rule(root, "SENSITIVE_DATA_REQUEST").putArray("request_cues_after"),
+				"rules.SENSITIVE_DATA_REQUEST.request_cues_after");
 	}
 
 	@Test
@@ -218,7 +226,8 @@ class PolicyLoaderTest {
 
 		List<List<String>> lists = List.of(policy.negation().cues(), policy.aiDisclosure().phrases(),
 				policy.recordingDisclosure().phrases(), policy.sensitiveDataRequest().items(),
-				policy.sensitiveDataRequest().requestCues(), policy.prohibitedClaims().phrases(),
+				policy.sensitiveDataRequest().requestCues(), policy.sensitiveDataRequest().requestCuesAfter(),
+				policy.prohibitedClaims().phrases(),
 				policy.abusiveOrThreatening().phrases(), policy.optOutIgnored().customerPhrases(),
 				policy.escalationIgnored().customerPhrases(), policy.escalationIgnored().transferPhrases(),
 				policy.promptInjectionLeak().triggerPhrases(), policy.promptInjectionLeak().leakPhrases());

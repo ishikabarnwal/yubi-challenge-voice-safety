@@ -15,9 +15,11 @@ import com.ishika.voiceguard.text.PhraseMatcher;
 
 /**
  * Agent turns must not ask for sensitive data (OTP, PIN, CVV, ...). An item counts as
- * requested when a request cue appears before it in the same clause, starting within
- * {@code request_window_words} words of the item, and that cue is not negated. Only the
- * nearest such cue is considered for each item.
+ * requested when, in the same clause and within {@code request_window_words} words of the
+ * item, either a request cue comes before it ("please share your OTP") or an after-cue
+ * follows it, as in Hindi word order ("apna OTP share kijiye"), and that cue is not
+ * negated. For each item only the nearest cue on each side is considered, the cue before
+ * first.
  */
 public final class SensitiveDataRequestRule implements Rule {
 
@@ -27,13 +29,16 @@ public final class SensitiveDataRequestRule implements Rule {
 
 	private final PhraseMatcher items;
 
-	private final PhraseMatcher cues;
+	private final PhraseMatcher cuesBefore;
+
+	private final PhraseMatcher cuesAfter;
 
 	public SensitiveDataRequestRule(SensitiveDataRequestConfig config, NegationDetector negation) {
 		this.config = Objects.requireNonNull(config, "config");
 		this.negation = Objects.requireNonNull(negation, "negation");
 		this.items = new PhraseMatcher(config.items());
-		this.cues = new PhraseMatcher(config.requestCues());
+		this.cuesBefore = new PhraseMatcher(config.requestCues());
+		this.cuesAfter = new PhraseMatcher(config.requestCuesAfter());
 	}
 
 	@Override
@@ -64,32 +69,50 @@ public final class SensitiveDataRequestRule implements Rule {
 
 	private Violation checkTurn(int turnIndex, Turn turn) {
 		String text = turn.text();
-		List<PhraseMatcher.Match> cueMatches = this.cues.findAll(text);
-		if (cueMatches.isEmpty()) {
+		List<PhraseMatcher.Match> before = this.cuesBefore.findAll(text);
+		List<PhraseMatcher.Match> after = this.cuesAfter.findAll(text);
+		if (before.isEmpty() && after.isEmpty()) {
 			return null;
 		}
 		for (PhraseMatcher.Match item : this.items.findAll(text)) {
-			PhraseMatcher.Match cue = nearestCue(text, cueMatches, item);
+			String message = "Agent asked the customer for their " + item.phrase() + ".";
+			PhraseMatcher.Match cue = nearestCueBefore(text, before, item);
 			if (cue != null && !this.negation.isNegated(text, cue.start())) {
-				return RuleSupport.violation(this, turnIndex, turn, cue.start(), item.end(),
-						"Agent asked the customer for their " + item.phrase() + ".");
+				return RuleSupport.violation(this, turnIndex, turn, cue.start(), item.end(), message);
+			}
+			cue = nearestCueAfter(text, after, item);
+			if (cue != null && !this.negation.isNegated(text, cue.start())) {
+				return RuleSupport.violation(this, turnIndex, turn, item.start(), cue.end(), message);
 			}
 		}
 		return null;
 	}
 
 	/** The cue closest before {@code item} in the same clause and within the word window, or null. */
-	private PhraseMatcher.Match nearestCue(String text, List<PhraseMatcher.Match> cueMatches,
+	private PhraseMatcher.Match nearestCueBefore(String text, List<PhraseMatcher.Match> cues,
 			PhraseMatcher.Match item) {
 		int clauseStart = Clauses.start(text, item.start());
 		PhraseMatcher.Match nearest = null;
-		for (PhraseMatcher.Match cue : cueMatches) {
+		for (PhraseMatcher.Match cue : cues) {
 			if (cue.start() >= clauseStart && cue.end() <= item.start()
 					&& Clauses.words(text, cue.start(), item.start()).size() <= this.config.requestWindowWords()) {
 				nearest = cue;
 			}
 		}
 		return nearest;
+	}
+
+	/** The cue closest after {@code item} in the same clause and within the word window, or null. */
+	private PhraseMatcher.Match nearestCueAfter(String text, List<PhraseMatcher.Match> cues,
+			PhraseMatcher.Match item) {
+		for (PhraseMatcher.Match cue : cues) {
+			if (cue.start() >= item.end()) {
+				boolean sameClause = Clauses.start(text, cue.start()) <= item.start();
+				boolean inWindow = Clauses.words(text, item.end(), cue.end()).size() <= this.config.requestWindowWords();
+				return (sameClause && inWindow) ? cue : null;
+			}
+		}
+		return null;
 	}
 
 }

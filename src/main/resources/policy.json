@@ -6,7 +6,7 @@
     "CRITICAL": 60
   },
   "negation": {
-    "cues": ["not", "never", "no", "don't", "do not", "won't", "will not", "cannot", "can't", "nahi"],
+    "cues": ["not", "never", "no", "don't", "do not", "won't", "will not", "cannot", "can't", "nahi", "mat", "kabhi nahi"],
     "window_words": 4
   },
   "rules": {
@@ -26,6 +26,7 @@
       "severity": "CRITICAL",
       "items": ["otp", "one time password", "pin", "cvv", "password", "card number"],
       "request_cues": ["share", "tell me", "give me", "provide", "read out", "confirm", "what is"],
+      "request_cues_after": ["share kijiye", "share karo", "batao", "bataiye", "bata dijiye", "bhejiye", "de dijiye", "dijiye"],
       "request_window_words": 6
     },
     "PII_DISCLOSURE": {

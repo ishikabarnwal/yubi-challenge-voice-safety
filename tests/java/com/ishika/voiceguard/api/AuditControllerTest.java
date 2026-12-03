@@ -1,6 +1,7 @@
 package com.ishika.voiceguard.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -30,11 +32,13 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(properties = "voiceguard.max-lines=20")
+@SpringBootTest(properties = { "voiceguard.max-lines=20", "voiceguard.max-body-bytes=10000" })
 @AutoConfigureMockMvc
 class AuditControllerTest {
 
 	private static final int MAX_LINES = 20;
+
+	private static final int MAX_BODY_BYTES = 10000;
 
 	private final ObjectMapper mapper = JsonMapper.builder().build();
 
@@ -170,6 +174,27 @@ class AuditControllerTest {
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.status").value(413))
 			.andExpect(jsonPath("$.error").isNotEmpty());
+	}
+
+	@Test
+	void bodyOverTheByteLimitIs413WithJsonError() throws Exception {
+		String body = "x".repeat(MAX_BODY_BYTES + 1);
+
+		mockMvc.perform(post("/api/audit").contentType(MediaType.TEXT_PLAIN).content(body))
+			.andExpect(status().isPayloadTooLarge())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.status").value(413))
+			.andExpect(jsonPath("$.error").isNotEmpty());
+	}
+
+	@Test
+	void byteLimitIsAlsoEnforcedWithoutContentLength() throws Exception {
+		byte[] atLimit = "a".repeat(10).getBytes(StandardCharsets.UTF_8);
+		byte[] overLimit = "a".repeat(11).getBytes(StandardCharsets.UTF_8);
+
+		assertThat(AuditService.readLimited(new ByteArrayInputStream(atLimit), -1, 10)).hasSize(10);
+		assertThatThrownBy(() -> AuditService.readLimited(new ByteArrayInputStream(overLimit), -1, 10))
+			.isInstanceOf(PayloadTooLargeException.class);
 	}
 
 	@Test
