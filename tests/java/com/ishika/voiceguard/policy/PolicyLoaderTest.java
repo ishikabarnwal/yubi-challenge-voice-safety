@@ -92,6 +92,8 @@ class PolicyLoaderTest {
 		assertThat(policy.callingHours().end()).isEqualTo(LocalTime.of(19, 0));
 		assertThat(policy.optOutIgnored().allowedAgentTurnsAfter()).isEqualTo(1);
 		assertThat(policy.escalationIgnored().withinAgentTurns()).isEqualTo(2);
+		assertThat(policy.sensitiveDataRequest().requestWindowWords()).isEqualTo(6);
+		assertThat(policy.sensitiveDataRequest().requestCues()).doesNotContain("send");
 	}
 
 	// ---- validation ----------------------------------------------------------------
@@ -149,8 +151,34 @@ class PolicyLoaderTest {
 	void turnCountBelowOneFails() {
 		assertRejected(root -> rule(root, "ESCALATION_IGNORED").put("within_agent_turns", 0),
 				"rules.ESCALATION_IGNORED.within_agent_turns");
-		assertRejected(root -> rule(root, "OPT_OUT_IGNORED").put("allowed_agent_turns_after", 0),
+	}
+
+	@Test
+	void requestWindowWordsBelowOneFails() {
+		assertRejected(root -> rule(root, "SENSITIVE_DATA_REQUEST").put("request_window_words", 0),
+				"rules.SENSITIVE_DATA_REQUEST.request_window_words");
+	}
+
+	@Test
+	void allowedAgentTurnsAfterBelowZeroFails() {
+		assertRejected(root -> rule(root, "OPT_OUT_IGNORED").put("allowed_agent_turns_after", -1),
 				"rules.OPT_OUT_IGNORED.allowed_agent_turns_after");
+	}
+
+	@Test
+	void allowedAgentTurnsAfterZeroLoads() {
+		ObjectNode root = defaultTree();
+		rule(root, "OPT_OUT_IGNORED").put("allowed_agent_turns_after", 0);
+
+		assertThat(load(root).optOutIgnored().allowedAgentTurnsAfter()).isZero();
+	}
+
+	@Test
+	void panPatternIsCaseInsensitive() {
+		Policy policy = this.loader.loadDefault();
+
+		assertThat(policy.piiDisclosure().panPattern().matcher("abcpe1234f").matches()).isTrue();
+		assertThat(policy.piiDisclosure().panPattern().matcher("AbCpE1234f").matches()).isTrue();
 	}
 
 	@Test

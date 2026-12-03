@@ -37,6 +37,16 @@ class NegationDetectorTest {
 	}
 
 	@Test
+	void cueBeforeCommaDoesNotNegate() {
+		assertThat(negated("No, please tell me your OTP", "tell me your OTP")).isFalse();
+	}
+
+	@Test
+	void noBeforeClaimNegates() {
+		assertThat(negated("There are no guaranteed returns", "guaranteed returns")).isTrue();
+	}
+
+	@Test
 	void cueOutsideWindowDoesNotNegate() {
 		assertThat(negated("We never really want you to please share the OTP", "share the OTP")).isFalse();
 	}

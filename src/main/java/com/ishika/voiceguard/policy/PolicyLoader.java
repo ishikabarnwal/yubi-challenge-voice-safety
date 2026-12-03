@@ -131,7 +131,8 @@ public final class PolicyLoader {
 	}
 
 	private static SensitiveDataRequestConfig parseSensitiveDataRequest(RuleNode r) {
-		return new SensitiveDataRequestConfig(r.enabled(), r.severity(), r.strings("items"), r.strings("request_cues"));
+		return new SensitiveDataRequestConfig(r.enabled(), r.severity(), r.strings("items"), r.strings("request_cues"),
+				r.count("request_window_words"));
 	}
 
 	private static PiiDisclosureConfig parsePiiDisclosure(RuleNode r) {
@@ -145,7 +146,7 @@ public final class PolicyLoader {
 		String panRegex = requireString(r.node(), "pan_pattern", r.path("pan_pattern"));
 		Pattern pan;
 		try {
-			pan = Pattern.compile(panRegex);
+			pan = Pattern.compile(panRegex, Pattern.CASE_INSENSITIVE);
 		}
 		catch (PatternSyntaxException ex) {
 			throw new PolicyException(r.path("pan_pattern") + " is not a valid regular expression: "
@@ -174,7 +175,7 @@ public final class PolicyLoader {
 
 	private static OptOutIgnoredConfig parseOptOutIgnored(RuleNode r) {
 		return new OptOutIgnoredConfig(r.enabled(), r.severity(), r.strings("customer_phrases"),
-				r.count("allowed_agent_turns_after"));
+				r.atLeast("allowed_agent_turns_after", 0));
 	}
 
 	private static EscalationIgnoredConfig parseEscalationIgnored(RuleNode r) {
@@ -217,7 +218,11 @@ public final class PolicyLoader {
 		}
 
 		int count(String field) {
-			return requireInt(this.node, field, path(field), 1, Integer.MAX_VALUE);
+			return atLeast(field, 1);
+		}
+
+		int atLeast(String field, int min) {
+			return requireInt(this.node, field, path(field), min, Integer.MAX_VALUE);
 		}
 
 	}

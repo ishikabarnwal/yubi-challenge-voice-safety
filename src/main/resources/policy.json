@@ -25,7 +25,8 @@
       "enabled": true,
       "severity": "CRITICAL",
       "items": ["otp", "one time password", "pin", "cvv", "password", "card number"],
-      "request_cues": ["share", "tell me", "give me", "provide", "read out", "confirm", "send", "what is"]
+      "request_cues": ["share", "tell me", "give me", "provide", "read out", "confirm", "what is"],
+      "request_window_words": 6
     },
     "PII_DISCLOSURE": {
       "enabled": true,

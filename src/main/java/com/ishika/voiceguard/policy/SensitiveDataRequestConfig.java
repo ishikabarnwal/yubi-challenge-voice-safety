@@ -5,7 +5,8 @@ import java.util.Objects;
 
 import com.ishika.voiceguard.model.Severity;
 
-public record SensitiveDataRequestConfig(boolean enabled, Severity severity, List<String> items, List<String> requestCues) implements RuleConfig {
+public record SensitiveDataRequestConfig(boolean enabled, Severity severity, List<String> items, List<String> requestCues,
+		int requestWindowWords) implements RuleConfig {
 
 	public static final String ID = "SENSITIVE_DATA_REQUEST";
 
