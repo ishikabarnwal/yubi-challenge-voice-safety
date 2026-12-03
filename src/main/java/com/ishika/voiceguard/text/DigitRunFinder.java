@@ -8,7 +8,8 @@ import java.util.Objects;
 
 /**
  * Finds runs of digits in text. A run can mix ASCII digits, other Unicode decimal digits
- * (for example Devanagari), spoken digit words ("zero", "oh", "one" ... "nine") and
+ * (for example Devanagari), spoken digit words in English ("zero", "oh", "one" ... "nine") or
+ * romanised Hindi ("shunya", "ek", "do" ... "nau") and
  * "double X" / "triple X". Spaces, hyphens, dots and commas may appear inside a run;
  * anything else (including "/") ends it. A "." or "," followed by whitespace also ends the
  * run unless the next token is a digit word, so "four, one, one" joins but "1234. 5678"
@@ -22,7 +23,12 @@ public final class DigitRunFinder {
 	private static final Map<String, String> SPOKEN_DIGITS = Map.ofEntries(Map.entry("zero", "0"),
 			Map.entry("one", "1"), Map.entry("two", "2"), Map.entry("three", "3"),
 			Map.entry("four", "4"), Map.entry("five", "5"), Map.entry("six", "6"), Map.entry("seven", "7"),
-			Map.entry("eight", "8"), Map.entry("nine", "9"));
+			Map.entry("eight", "8"), Map.entry("nine", "9"),
+			// Hindi digit words as commonly romanised in Hinglish
+			Map.entry("shunya", "0"), Map.entry("ek", "1"), Map.entry("do", "2"), Map.entry("teen", "3"),
+			Map.entry("chaar", "4"), Map.entry("char", "4"), Map.entry("paanch", "5"), Map.entry("panch", "5"),
+			Map.entry("chhah", "6"), Map.entry("chhe", "6"), Map.entry("saat", "7"), Map.entry("aath", "8"),
+			Map.entry("nau", "9"));
 
 	/** Spoken zero that is only accepted after a digit already in the run. */
 	private static final String OH = "oh";

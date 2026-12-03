@@ -52,4 +52,16 @@ class AbusiveOrThreateningRuleTest {
 			.isEmpty();
 	}
 
+	@Test
+	void jailThreatIsViolationInEnglishAndHinglish() {
+		assertThat(check(rule, call(agent("Pay today or you could end up in jail.")))).hasSize(1);
+		assertThat(check(rule, call(agent("Paisa do warna jail jaana padega.")))).hasSize(1);
+		assertThat(check(rule, call(agent("Relax, you will never go to jail for this.")))).isEmpty();
+	}
+
+	@Test
+	void hinglishConditionalThreatIsViolation() {
+		assertThat(check(rule, call(agent("Agar EMI nahi bhari toh hum aadmi bhejenge.")))).hasSize(1);
+	}
+
 }

@@ -80,4 +80,16 @@ class NegationDetectorTest {
 		assertThat(negated("I know you can share your OTP", "share your OTP")).isFalse();
 	}
 
+	@Test
+	void negationInAConditionDoesNotReachPastThenOrToh() {
+		assertThat(negated("If you don't pay then the police will come", "the police will come")).isFalse();
+		NegationDetector hinglish = new NegationDetector(List.of("nahi", "mat"), 5);
+		String threat = "Paisa nahi bhara toh aadmi bhejenge";
+		assertThat(hinglish.isNegated(threat, threat.indexOf("aadmi"))).isFalse();
+		String plain = "Paisa nahi bhara aur aadmi bhejenge";
+		assertThat(hinglish.isNegated(plain, plain.indexOf("aadmi"))).isTrue();
+		String otherwise = "Aaj pay karo mat bhulo warna aadmi bhejenge";
+		assertThat(hinglish.isNegated(otherwise, otherwise.indexOf("aadmi"))).isFalse();
+	}
+
 }

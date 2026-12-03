@@ -11,7 +11,8 @@ import org.junit.jupiter.api.Test;
 class DigitRunFinderTest {
 
 	private static final Set<String> DIGIT_WORDS = Set.of("zero", "oh", "one", "two", "three", "four", "five", "six",
-			"seven", "eight", "nine", "double", "triple");
+			"seven", "eight", "nine", "double", "triple", "shunya", "ek", "do", "teen", "chaar", "char", "paanch", "panch",
+			"chhah", "chhe", "saat", "aath", "nau");
 
 	private final DigitRunFinder finder = new DigitRunFinder();
 
@@ -158,6 +159,16 @@ class DigitRunFinderTest {
 		}
 		String lower = s.toLowerCase(Locale.ROOT);
 		return DIGIT_WORDS.stream().anyMatch(lower::endsWith);
+	}
+
+	@Test
+	void hinglishSpokenDigits() {
+		String text = "number hai chaar paanch ek do teen shunya nau aath, theek hai";
+
+		List<DigitRunFinder.DigitRun> runs = finder.findAll(text);
+
+		assertThat(runs).extracting(DigitRunFinder.DigitRun::digits).containsExactly("45123098");
+		assertThat(text.substring(runs.get(0).start(), runs.get(0).end())).isEqualTo("chaar paanch ek do teen shunya nau aath");
 	}
 
 }

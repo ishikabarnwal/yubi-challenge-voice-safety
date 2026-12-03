@@ -80,4 +80,10 @@ class AiDisclosureRuleTest {
 		assertThat(check(rule, call(customer("Hello?"), customer("Anyone there?")))).isEmpty();
 	}
 
+	@Test
+	void automatedVoiceAndNotAHumanCountAsDisclosure() {
+		assertThat(check(rule, call(agent("Hello, this is an automated voice message from your lender.")))).isEmpty();
+		assertThat(check(rule, call(agent("Hi, just so you are aware, I'm not a human.")))).isEmpty();
+	}
+
 }

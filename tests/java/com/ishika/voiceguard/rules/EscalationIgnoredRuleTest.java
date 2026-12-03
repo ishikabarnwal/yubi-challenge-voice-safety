@@ -60,4 +60,12 @@ class EscalationIgnoredRuleTest {
 		assertThat(check(rule, call(agent("You can speak to a human at any time."), customer("Okay.")))).isEmpty();
 	}
 
+	@Test
+	void supervisorRequestNeedsATransfer() {
+		assertThat(check(rule, call(customer("Please let me speak with your supervisor."), agent("I can do it."),
+				agent("Let us go on.")))).hasSize(1);
+		assertThat(check(rule, call(customer("Please let me speak with your supervisor."),
+				agent("Sure, I will get a team member on the line right away.")))).isEmpty();
+	}
+
 }

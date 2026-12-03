@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Java build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21.0.13+1.2' # Temurin jdk-21.0.13.1+2, same as the Docker build image
+          cache: maven
+      - run: chmod +x mvnw
+      - run: ./mvnw -B verify
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t voiceguard .
+
+  one-command:
+    name: One-command run (make run) under 180 s
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Start without any Docker build cache
+        run: docker builder prune --all --force
+      - name: Time make run and fail if it takes over 180 seconds
+        shell: bash
+        run: |
+          start=$(date +%s)
+          time make run
+          elapsed=$(( $(date +%s) - start ))
+          echo "make run took ${elapsed} s"
+          if [ "${elapsed}" -gt 180 ]; then
+            echo "::error::make run took ${elapsed} s, more than the 180 s limit"
+            exit 1
+          fi

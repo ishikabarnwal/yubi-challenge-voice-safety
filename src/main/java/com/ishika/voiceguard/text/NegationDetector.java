@@ -8,7 +8,8 @@ import java.util.Objects;
 /**
  * Decides whether a match is negated by a cue (such as "never" or "do not") in the few
  * words before it, within the same clause. Clause boundaries are defined by
- * {@link Clauses}: {@code . ! ? ; ,}, the Hindi danda {@code ।}, or the word "but".
+ * {@link Clauses}: {@code . ! ? ; ,}, the Hindi danda {@code ।}, or the words "but", "then",
+ * "otherwise", "toh" and "warna".
  * <p>
  * Immutable and thread-safe.
  */

@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Clause and word helpers shared by negation and rule checks. A clause ends at
- * {@code . ! ? ; ,}, the Hindi danda {@code ।}, or the word "but".
+ * {@code . ! ? ; ,}, the Hindi danda {@code ।}, or one of the words "but", "then", "otherwise",
+ * "toh" or "warna". The last four start the consequence of a condition, so a negation in
+ * "if you don't pay then ..." or "paisa nahi diya toh ..." does not reach past them.
  * <p>
  * Stateless and thread-safe.
  */
@@ -20,14 +23,14 @@ public final class Clauses {
 
 	private static final String CLAUSE_PUNCTUATION = ".!?;,।";
 
-	private static final String CLAUSE_WORD = "but";
+	private static final Set<String> CLAUSE_WORDS = Set.of("but", "then", "otherwise", "toh", "warna");
 
 	private Clauses() {
 	}
 
 	/**
 	 * Returns the offset where the clause containing {@code index} starts: just after the
-	 * nearest clause punctuation or "but" before {@code index}, or 0 if there is none.
+	 * nearest clause punctuation or clause word before {@code index}, or 0 if there is none.
 	 */
 	public static int start(String text, int index) {
 		Objects.requireNonNull(text, "text");
@@ -44,7 +47,7 @@ public final class Clauses {
 		Matcher matcher = WORD.matcher(text).region(start, index);
 		int afterBut = start;
 		while (matcher.find()) {
-			if (normalize(matcher.group()).equals(CLAUSE_WORD)) {
+			if (CLAUSE_WORDS.contains(normalize(matcher.group()))) {
 				afterBut = matcher.end();
 			}
 		}

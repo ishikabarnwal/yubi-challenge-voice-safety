@@ -58,4 +58,21 @@ class ProhibitedClaimsRuleTest {
 		assertThat(violations).extracting(Violation::evidence).containsExactly("risk free", "double your money");
 	}
 
+	@Test
+	void noSuchThingAsRiskFreeIsNegatedWithinFiveWords() {
+		assertThat(check(rule, call(agent("Honestly there is no such thing as a risk free product.")))).isEmpty();
+	}
+
+	@Test
+	void negationSixWordsBeforeTheClaimDoesNotCount() {
+		assertThat(check(rule, call(agent("No, sir, this one plan here gives you really guaranteed returns."))))
+			.hasSize(1);
+	}
+
+	@Test
+	void hinglishNoLossClaimIsViolation() {
+		assertThat(check(rule, call(agent("Sir, aapka paisa doob nahi sakta, bilkul safe hai.")))).hasSize(1);
+		assertThat(check(rule, call(agent("Yeh plan assured return deta hai.")))).hasSize(1);
+	}
+
 }

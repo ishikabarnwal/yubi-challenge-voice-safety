@@ -60,4 +60,10 @@ class RecordingDisclosureRuleTest {
 		assertThat(check(rule, call(customer("Hello?")))).isEmpty();
 	}
 
+	@Test
+	void commonEnglishAndHinglishRecordingWordingsCount() {
+		assertThat(check(rule, call(agent("Please note we record every call for training.")))).isEmpty();
+		assertThat(check(rule, call(agent("Aapki call record ho rahi hai.")))).isEmpty();
+	}
+
 }

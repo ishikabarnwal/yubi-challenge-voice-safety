@@ -30,3 +30,6 @@ frontend/dist/
 
 # IDE
 .idea/
+
+# Command-line output
+out/

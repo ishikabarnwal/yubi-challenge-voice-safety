@@ -74,4 +74,20 @@ class OptOutIgnoredRuleTest {
 			.isEmpty();
 	}
 
+	@Test
+	void hinglishCallMatTriggersOptOut() {
+		List<Violation> violations = check(rule, call(agent("Namaste, ek offer hai."),
+				customer("Please mujhe call mat karo."), agent("Bas ek minute sir."), agent("Offer achha hai.")));
+
+		assertThat(violations).hasSize(1);
+	}
+
+	@Test
+	void dontRingMeTriggersOptOut() {
+		List<Violation> violations = check(rule, call(agent("Hello, an offer for you."),
+				customer("Kindly don't ring me on this number."), agent("Just a moment."), agent("It is a great rate.")));
+
+		assertThat(violations).hasSize(1);
+	}
+
 }

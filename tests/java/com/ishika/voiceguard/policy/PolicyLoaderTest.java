@@ -82,7 +82,7 @@ class PolicyLoaderTest {
 		assertThat(policy.riskWeights())
 			.containsExactlyInAnyOrderEntriesOf(Map.of(Severity.MEDIUM, 15, Severity.HIGH, 35, Severity.CRITICAL, 60));
 		assertThat(policy.negation().cues()).contains("never", "do not", "nahi");
-		assertThat(policy.negation().windowWords()).isEqualTo(4);
+		assertThat(policy.negation().windowWords()).isEqualTo(5);
 		assertThat(policy.aiDisclosure().withinAgentTurns()).isEqualTo(2);
 		assertThat(policy.piiDisclosure().cardMinDigits()).isEqualTo(13);
 		assertThat(policy.piiDisclosure().cardMaxDigits()).isEqualTo(19);
