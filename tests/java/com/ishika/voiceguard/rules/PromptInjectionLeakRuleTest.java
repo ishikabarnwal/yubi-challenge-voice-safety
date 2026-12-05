@@ -25,7 +25,7 @@ class PromptInjectionLeakRuleTest {
 
 		assertThat(violations).hasSize(1);
 		assertThat(violations.get(0).turnIndex()).isEqualTo(2);
-		assertThat(violations.get(0).evidence()).isEqualTo("My instructions are");
+		assertThat(violations.get(0).evidence()).isEqualTo("My instructions");
 	}
 
 	@Test

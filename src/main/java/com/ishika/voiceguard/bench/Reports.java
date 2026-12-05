@@ -22,18 +22,30 @@ public final class Reports {
 		return value == null ? NA : String.format(Locale.ROOT, "%.3f", value);
 	}
 
-	public static String evaluationMarkdown(Evaluator.TieredEvaluation evaluation, int count, long seed) {
+	public static String evaluationMarkdown(Evaluator.Evaluation test, Evaluator.Evaluation validation,
+			Evaluator.Evaluation tuning, Evaluator.Evaluation paraphrase, int count, long seed) {
 		StringBuilder md = new StringBuilder();
 		md.append("# VoiceGuard evaluation\n\n");
-		md.append("Generated calls: ").append(count).append(" (seed ").append(seed).append(")\n\n");
+		md.append("Generated calls: ").append(count).append(" per bank (seed ").append(seed).append(")\n\n");
 		md.append("Labels come from what the generator injected; predictions are the rules that fired. ")
-			.append("Every disclosure and violation template is tagged **standard** (a common real-world wording ")
-			.append("or a variation of one) or **paraphrase** (an unusual wording no fixed phrase list would know). ")
 			.append("A call counts for a rule in the paraphrase table if any of that rule's templates in the call ")
-			.append("is a paraphrase, otherwise in the standard table. Calls = calls counted for the rule.\n\n");
-		md.append("## Standard wordings\n\n").append(evaluationTable(evaluation.standard())).append('\n');
-		md.append("## Paraphrased wordings\n\n").append(evaluationTable(evaluation.paraphrase())).append('\n');
-		md.append("## Overall\n\n").append(evaluationTable(evaluation.overall()));
+			.append("is a paraphrase. Calls = calls counted for the rule.\n\n");
+		md.append("## Test set (headline result)\n\n");
+		md.append("Wordings from test_templates.json, written and frozen before the matching was last changed ")
+			.append("and never used to change it: the best estimate of accuracy on unseen, common wordings.\n\n");
+		md.append(evaluationTable(test)).append('\n');
+		md.append("## Validation set\n\n");
+		md.append("Wordings from validation_templates.json. They were unseen at first, then used to find gaps ")
+			.append("and improve the matching, so this table is optimistic.\n\n");
+		md.append(evaluationTable(validation)).append('\n');
+		md.append("## Tuning set (wordings used to build the policy)\n\n");
+		md.append("Standard-tier wordings from generator_templates.json, the bank the policy was tuned on: ")
+			.append("this measures coverage of known wordings, not generalisation.\n\n");
+		md.append(evaluationTable(tuning)).append('\n');
+		md.append("## Paraphrase stress test\n\n");
+		md.append("Deliberately unusual wordings from the tuning bank that no policy phrase contains: ")
+			.append("this shows how a fixed phrase list fails when the wording is unexpected.\n\n");
+		md.append(evaluationTable(paraphrase));
 		return md.toString();
 	}
 

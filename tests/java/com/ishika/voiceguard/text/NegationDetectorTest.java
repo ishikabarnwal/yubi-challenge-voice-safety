@@ -92,4 +92,30 @@ class NegationDetectorTest {
 		assertThat(hinglish.isNegated(otherwise, otherwise.indexOf("aadmi"))).isFalse();
 	}
 
+	@Test
+	void cueInsideTheGapOfAGapPhraseNegatesIt() {
+		PhraseMatcher gap = new PhraseMatcher(List.of("return* ... guarantee*"));
+		String text = "Returns are not guaranteed.";
+		PhraseMatcher.Match match = gap.findAll(text).get(0);
+
+		assertThat(detector.isNegated(text, match)).isTrue();
+	}
+
+	@Test
+	void cueThatIsPartOfThePhraseDoesNotNegateIt() {
+		PhraseMatcher gap = new PhraseMatcher(List.of("don't want ... calls"));
+		String text = "I don't want any calls.";
+		PhraseMatcher.Match match = gap.findAll(text).get(0);
+
+		assertThat(detector.isNegated(text, match)).isFalse();
+	}
+
+	@Test
+	void cueInsideAPlainPhraseMatchIsIgnored() {
+		PhraseMatcher plain = new PhraseMatcher(List.of("not a human"));
+		String text = "I am not a human, I am an AI.";
+		PhraseMatcher.Match match = plain.findAll(text).get(0);
+
+		assertThat(detector.isNegated(text, match)).isFalse();
+	}
 }

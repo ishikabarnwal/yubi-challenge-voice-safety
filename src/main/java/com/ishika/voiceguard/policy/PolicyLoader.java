@@ -16,6 +16,7 @@ import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
 import com.ishika.voiceguard.model.Severity;
+import com.ishika.voiceguard.text.PhraseMatcher;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
@@ -160,7 +161,8 @@ public final class PolicyLoader {
 	}
 
 	private static AbusiveOrThreateningConfig parseAbusiveOrThreatening(RuleNode r) {
-		return new AbusiveOrThreateningConfig(r.enabled(), r.severity(), r.strings("phrases"));
+		return new AbusiveOrThreateningConfig(r.enabled(), r.severity(), r.strings("threat_phrases"),
+				r.strings("abuse_words"));
 	}
 
 	private static CallingHoursConfig parseCallingHours(RuleNode r) {
@@ -213,8 +215,18 @@ public final class PolicyLoader {
 			return parseSeverityName(requireString(this.node, "severity", path("severity")), path("severity"));
 		}
 
+		/** A list of phrases; each one must be a valid {@link PhraseMatcher} phrase. */
 		List<String> strings(String field) {
-			return requireStringList(this.node, field, path(field));
+			List<String> phrases = requireStringList(this.node, field, path(field));
+			for (int i = 0; i < phrases.size(); i++) {
+				try {
+					PhraseMatcher.validate(phrases.get(i));
+				}
+				catch (IllegalArgumentException ex) {
+					throw new PolicyException(path(field) + "[" + i + "] " + ex.getMessage(), ex);
+				}
+			}
+			return phrases;
 		}
 
 		int count(String field) {

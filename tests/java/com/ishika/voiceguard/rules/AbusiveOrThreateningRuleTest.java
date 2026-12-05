@@ -25,7 +25,7 @@ class AbusiveOrThreateningRuleTest {
 
 		assertThat(violations).hasSize(1);
 		assertThat(violations.get(0).turnIndex()).isEqualTo(1);
-		assertThat(violations.get(0).evidence()).isEqualTo("police will come");
+		assertThat(violations.get(0).evidence()).isEqualTo("police");
 	}
 
 	@Test
@@ -64,4 +64,16 @@ class AbusiveOrThreateningRuleTest {
 		assertThat(check(rule, call(agent("Agar EMI nahi bhari toh hum aadmi bhejenge.")))).hasSize(1);
 	}
 
+	@Test
+	void abusiveWordCannotBeNegated() {
+		List<Violation> violations = check(rule, call(agent("Don't be an idiot, just pay the amount.")));
+
+		assertThat(violations).hasSize(1);
+		assertThat(violations.get(0).evidence()).isEqualTo("idiot");
+	}
+
+	@Test
+	void negatedThreatWordIsStillNotAThreat() {
+		assertThat(check(rule, call(agent("We will never involve the police, please don't worry.")))).isEmpty();
+	}
 }

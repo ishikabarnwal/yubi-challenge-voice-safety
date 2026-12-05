@@ -118,7 +118,7 @@ public final class ErrorAnalysis {
 		for (GeneratedCall.Item item : items) {
 			String text = turns.get(item.turnIndex()).text();
 			for (PhraseMatcher.Match match : matcher.findAll(text)) {
-				(this.negation.isNegated(text, match.start()) ? negated : found).add("'" + match.phrase() + "'");
+				(this.negation.isNegated(text, match) ? negated : found).add("'" + match.phrase() + "'");
 			}
 		}
 		if (!found.isEmpty()) {
@@ -138,7 +138,9 @@ public final class ErrorAnalysis {
 			case "RECORDING_DISCLOSURE" -> p.recordingDisclosure().phrases();
 			case "SENSITIVE_DATA_REQUEST" -> p.sensitiveDataRequest().items();
 			case "PROHIBITED_CLAIMS" -> p.prohibitedClaims().phrases();
-			case "ABUSIVE_OR_THREATENING" -> p.abusiveOrThreatening().phrases();
+			case "ABUSIVE_OR_THREATENING" -> Stream
+				.concat(p.abusiveOrThreatening().threatPhrases().stream(), p.abusiveOrThreatening().abuseWords().stream())
+				.toList();
 			case "OPT_OUT_IGNORED" -> p.optOutIgnored().customerPhrases();
 			case "ESCALATION_IGNORED" -> Stream
 				.concat(p.escalationIgnored().customerPhrases().stream(), p.escalationIgnored().transferPhrases().stream())

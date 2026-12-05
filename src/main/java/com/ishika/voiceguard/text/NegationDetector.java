@@ -61,4 +61,30 @@ public final class NegationDetector {
 		return false;
 	}
 
+	/**
+	 * True if {@code match} is negated. Same as {@link #isNegated(String, int)} at the match
+	 * start, plus: when the phrase has a {@code ...} gap, a cue inside the matched text also
+	 * negates it ("returns are not guaranteed" matches {@code return* ... guarantee*} but is
+	 * negated by the "not" in the gap).
+	 */
+	public boolean isNegated(String text, PhraseMatcher.Match match) {
+		Objects.requireNonNull(match, "match");
+		if (isNegated(text, match.start())) {
+			return true;
+		}
+		if (!match.phrase().contains("...")) {
+			return false;
+		}
+		List<String> inside = Clauses.words(text, match.start(), match.end());
+		List<String> phraseWords = Clauses.words(match.phrase());
+		for (List<String> cue : this.cues) {
+			// A cue that is part of the phrase itself ("don't want ... calls") does not negate it.
+			boolean partOfPhrase = Collections.indexOfSubList(phraseWords, cue) >= 0;
+			if (!partOfPhrase && Collections.indexOfSubList(inside, cue) >= 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 }

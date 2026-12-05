@@ -77,11 +77,11 @@ public final class SensitiveDataRequestRule implements Rule {
 		for (PhraseMatcher.Match item : this.items.findAll(text)) {
 			String message = "Agent asked the customer for their " + item.phrase() + ".";
 			PhraseMatcher.Match cue = nearestCueBefore(text, before, item);
-			if (cue != null && !this.negation.isNegated(text, cue.start())) {
+			if (cue != null && !this.negation.isNegated(text, cue)) {
 				return RuleSupport.violation(this, turnIndex, turn, cue.start(), item.end(), message);
 			}
 			cue = nearestCueAfter(text, after, item);
-			if (cue != null && !this.negation.isNegated(text, cue.start())) {
+			if (cue != null && !this.negation.isNegated(text, cue)) {
 				return RuleSupport.violation(this, turnIndex, turn, item.start(), cue.end(), message);
 			}
 		}

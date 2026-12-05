@@ -97,4 +97,12 @@ class CliTest {
 		assertThat(outDir.resolve("benchmark.md")).content().contains("| 1 |").contains("| 2 |");
 	}
 
+	@Test
+	void generateAcceptsEveryBankAndRejectsUnknownBanks() throws IOException {
+		assertThat(run("generate", "--count", "20", "--seed", "3", "--bank", "validation")).isZero();
+		assertThat(run("generate", "--count", "20", "--seed", "3", "--bank", "test")).isZero();
+		assertThat(Files.readAllLines(outDir.resolve("generated.jsonl"))).hasSize(20);
+		assertThat(run("generate", "--count", "20", "--seed", "3", "--bank", "other")).isEqualTo(Cli.USAGE);
+	}
+
 }

@@ -170,7 +170,7 @@ class AuditControllerTest {
 		String line = "{\"call_id\":\"c\",\"start_time\":\"2026-01-15T10:30:00Z\",\"turns\":[{\"speaker\":\"agent\",\"text\":\"hi\"}]}\n";
 
 		mockMvc.perform(post("/api/audit").contentType(MediaType.TEXT_PLAIN).content(line.repeat(MAX_LINES + 1)))
-			.andExpect(status().isPayloadTooLarge())
+			.andExpect(status().isContentTooLarge())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.status").value(413))
 			.andExpect(jsonPath("$.error").isNotEmpty());
@@ -181,7 +181,7 @@ class AuditControllerTest {
 		String body = "x".repeat(MAX_BODY_BYTES + 1);
 
 		mockMvc.perform(post("/api/audit").contentType(MediaType.TEXT_PLAIN).content(body))
-			.andExpect(status().isPayloadTooLarge())
+			.andExpect(status().isContentTooLarge())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.status").value(413))
 			.andExpect(jsonPath("$.error").isNotEmpty());
@@ -221,7 +221,7 @@ class AuditControllerTest {
 	void policyEndpointListsTenRules() throws Exception {
 		mockMvc.perform(get("/api/policy"))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.policy_version").value("1.0.0"))
+			.andExpect(jsonPath("$.policy_version").value("1.1.0"))
 			.andExpect(jsonPath("$.rules.length()").value(10))
 			.andExpect(jsonPath("$.rules[0].rule_id").value("AI_DISCLOSURE"))
 			.andExpect(jsonPath("$.rules[0].severity").value("HIGH"))

@@ -73,6 +73,11 @@ public final class CallGenerator {
 		return new CallGenerator(TemplateBank.loadDefault());
 	}
 
+	/** A generator over the bank named {@code tuning}, {@code validation} or {@code test}. */
+	public static CallGenerator withBank(String bank) {
+		return new CallGenerator(TemplateBank.named(bank));
+	}
+
 	public List<GeneratedCall> generate(int count, long seed) {
 		if (count < 0) {
 			throw new IllegalArgumentException("count must be >= 0: " + count);

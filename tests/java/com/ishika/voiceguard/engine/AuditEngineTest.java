@@ -345,7 +345,7 @@ class AuditEngineTest {
 			.containsEntry("SENSITIVE_DATA_REQUEST", 1)
 			.containsEntry("CALLING_HOURS", 0);
 		assertThat(summary.ruleErrors()).isZero();
-		assertThat(summary.policyVersion()).isEqualTo("1.0.0");
+		assertThat(summary.policyVersion()).isEqualTo("1.1.0");
 	}
 
 	@Test

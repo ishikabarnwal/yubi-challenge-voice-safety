@@ -23,7 +23,23 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class TemplateBank {
 
+	/** The tuning bank: the wordings the policy was built and checked against. */
 	public static final String RESOURCE = "bench/generator_templates.json";
+
+	/**
+	 * The validation bank: fresh wordings first used as a held-out check, which then guided
+	 * the second version of the matching (so it is no longer unseen).
+	 */
+	public static final String VALIDATION_RESOURCE = "bench/validation_templates.json";
+
+	/** The test bank: written and frozen before the matching was changed, used only to report. */
+	public static final String TEST_RESOURCE = "bench/test_templates.json";
+
+	public static final String TUNING = "tuning";
+
+	public static final String VALIDATION = "validation";
+
+	public static final String TEST = "test";
 
 	public static final String STANDARD = "standard";
 
@@ -38,9 +54,25 @@ public final class TemplateBank {
 	}
 
 	public static TemplateBank loadDefault() {
-		try (InputStream in = TemplateBank.class.getClassLoader().getResourceAsStream(RESOURCE)) {
+		return load(RESOURCE);
+	}
+
+	/** The bank named {@value #TUNING}, {@value #VALIDATION} or {@value #TEST}. */
+	public static TemplateBank named(String name) {
+		return switch (Objects.requireNonNull(name, "name")) {
+			case TUNING -> load(RESOURCE);
+			case VALIDATION -> load(VALIDATION_RESOURCE);
+			case TEST -> load(TEST_RESOURCE);
+			default -> throw new IllegalArgumentException(
+					"unknown bank '" + name + "', expected tuning, validation or test");
+		};
+	}
+
+	/** Loads a bank from a classpath resource. */
+	public static TemplateBank load(String resource) {
+		try (InputStream in = TemplateBank.class.getClassLoader().getResourceAsStream(resource)) {
 			if (in == null) {
-				throw new IllegalStateException("classpath resource " + RESOURCE + " not found");
+				throw new IllegalStateException("classpath resource " + resource + " not found");
 			}
 			return new TemplateBank(JsonMapper.builder().build().readTree(in));
 		}

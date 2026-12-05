@@ -24,6 +24,7 @@ import com.ishika.voiceguard.bench.ErrorAnalysis;
 import com.ishika.voiceguard.bench.Evaluator;
 import com.ishika.voiceguard.bench.GeneratedCall;
 import com.ishika.voiceguard.bench.Reports;
+import com.ishika.voiceguard.bench.TemplateBank;
 import com.ishika.voiceguard.engine.AuditEngine;
 import com.ishika.voiceguard.engine.AuditSummary;
 import com.ishika.voiceguard.io.JsonlCallReader;
@@ -60,8 +61,8 @@ public final class Cli {
 
 			Commands:
 			  audit     --in <file> | --sample  [--out out/reports.jsonl] [--threads N] [--policy <path>]
-			  generate  --count N --seed S [--out out/generated.jsonl]
-			  evaluate  --count N --seed S
+			  generate  --count N --seed S [--bank tuning|validation|test] [--out out/generated.jsonl]
+			  evaluate  --count N --seed S   (tuning, validation and test banks, N calls each)
 			  analyze   --count N --seed S [--top 5]   (top false positives/negatives per rule; dev seeds only)
 			  benchmark --count N --seed S [--threads-list 1,2,4,8]
 			  demo      audit --sample, evaluate 5000 calls, benchmark 20000 calls
@@ -164,13 +165,14 @@ public final class Cli {
 	}
 
 	private int generate(Options options) throws IOException {
-		options.allowOnly("--count", "--seed", "--out");
+		options.allowOnly("--count", "--seed", "--bank", "--out");
 		int count = options.intValue("--count", null, 1);
 		long seed = options.longValue("--seed");
+		String bank = options.get("--bank") == null ? TemplateBank.TUNING : options.get("--bank");
 		Path callsPath = options.path("--out", this.outDir.resolve("generated.jsonl"));
 		Path labelsPath = this.outDir.resolve("labels.jsonl");
 
-		List<GeneratedCall> calls = CallGenerator.withDefaultTemplates().generate(count, seed);
+		List<GeneratedCall> calls = CallGenerator.withBank(bank).generate(count, seed);
 		List<String> callLines = new ArrayList<>(calls.size());
 		List<String> labelLines = new ArrayList<>(calls.size());
 		for (GeneratedCall generated : calls) {
@@ -183,7 +185,7 @@ public final class Cli {
 		}
 		writeLines(callsPath, callLines);
 		writeLines(labelsPath, labelLines);
-		this.out.println("Generated " + count + " calls (seed " + seed + "): " + callsPath + "  Labels: " + labelsPath);
+		this.out.println("Generated " + count + " calls (" + bank + " bank, seed " + seed + "): " + callsPath + "  Labels: " + labelsPath);
 		return OK;
 	}
 
@@ -192,11 +194,32 @@ public final class Cli {
 		int count = options.intValue("--count", null, 1);
 		long seed = options.longValue("--seed");
 
-		Policy policy = new PolicyLoader().loadDefault();
-		List<GeneratedCall> calls = CallGenerator.withDefaultTemplates().generate(count, seed);
-		AuditEngine engine = new AuditEngine(policy);
-		List<CallReport> reports = engine.auditAll(toParsedLines(calls), 0);
+		AuditEngine engine = new AuditEngine(new PolicyLoader().loadDefault());
+		List<GeneratedCall> tuningCalls = CallGenerator.withBank(TemplateBank.TUNING).generate(count, seed);
+		Evaluator.TieredEvaluation tuning = evaluateCalls(engine, tuningCalls);
+		Evaluator.Evaluation validation = evaluateCalls(engine,
+				CallGenerator.withBank(TemplateBank.VALIDATION).generate(count, seed)).overall();
+		Evaluator.Evaluation test = evaluateCalls(engine,
+				CallGenerator.withBank(TemplateBank.TEST).generate(count, seed)).overall();
 
+		Map<String, Object> json = new LinkedHashMap<>();
+		json.put("calls_per_bank", count);
+		json.put("seed", seed);
+		json.put("tuning_set", tuning.standard().toJson());
+		json.put("test_set", test.toJson());
+		json.put("validation_set", validation.toJson());
+		json.put("paraphrase_stress_test", tuning.paraphrase().toJson());
+		String markdown = Reports.evaluationMarkdown(test, validation, tuning.standard(), tuning.paraphrase(), count,
+				seed);
+		writeText(this.outDir.resolve("evaluation.json"), PRETTY.writeValueAsString(json) + "\n");
+		writeText(this.outDir.resolve("evaluation.md"), markdown);
+		this.out.println(markdown);
+		return OK;
+	}
+
+	/** Audits generated calls and evaluates them by wording tier. */
+	private static Evaluator.TieredEvaluation evaluateCalls(AuditEngine engine, List<GeneratedCall> calls) {
+		List<CallReport> reports = engine.auditAll(toParsedLines(calls), 0);
 		Map<String, Set<String>> expected = new HashMap<>();
 		Map<String, GeneratedCall> byId = new HashMap<>();
 		for (GeneratedCall generated : calls) {
@@ -211,14 +234,8 @@ public final class Cli {
 			}
 			predicted.put(report.callId(), fired);
 		}
-		Evaluator.TieredEvaluation evaluation = Evaluator.evaluateByTier(engine.ruleIds(), expected, predicted,
+		return Evaluator.evaluateByTier(engine.ruleIds(), expected, predicted,
 				(callId, ruleId) -> byId.get(callId).tier(ruleId));
-
-		String markdown = Reports.evaluationMarkdown(evaluation, count, seed);
-		writeText(this.outDir.resolve("evaluation.json"), PRETTY.writeValueAsString(evaluation.toJson()) + "\n");
-		writeText(this.outDir.resolve("evaluation.md"), markdown);
-		this.out.println(markdown);
-		return OK;
 	}
 
 	private int analyze(Options options) {

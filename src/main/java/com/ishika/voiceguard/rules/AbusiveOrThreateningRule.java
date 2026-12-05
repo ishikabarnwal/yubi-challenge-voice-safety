@@ -1,9 +1,11 @@
 package com.ishika.voiceguard.rules;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.ishika.voiceguard.model.Call;
 import com.ishika.voiceguard.model.Severity;
@@ -23,12 +25,15 @@ public final class AbusiveOrThreateningRule implements Rule {
 
 	private final NegationDetector negation;
 
-	private final PhraseMatcher phrases;
+	private final PhraseMatcher threats;
+
+	private final PhraseMatcher abuse;
 
 	public AbusiveOrThreateningRule(AbusiveOrThreateningConfig config, NegationDetector negation) {
 		this.config = Objects.requireNonNull(config, "config");
 		this.negation = Objects.requireNonNull(negation, "negation");
-		this.phrases = new PhraseMatcher(config.phrases());
+		this.threats = new PhraseMatcher(config.threatPhrases());
+		this.abuse = new PhraseMatcher(config.abuseWords());
 	}
 
 	@Override
@@ -50,12 +55,18 @@ public final class AbusiveOrThreateningRule implements Rule {
 			if (!RuleSupport.isAgent(turn)) {
 				continue;
 			}
-			Optional<PhraseMatcher.Match> match = RuleSupport.firstNonNegated(this.phrases, this.negation,
+			// A threat counts only if it is not negated; an abusive word always counts.
+			Optional<PhraseMatcher.Match> threat = RuleSupport.firstNonNegated(this.threats, this.negation,
 					turn.text());
-			if (match.isPresent()) {
-				PhraseMatcher.Match m = match.get();
+			Optional<PhraseMatcher.Match> insult = this.abuse.findAll(turn.text()).stream().findFirst();
+			Optional<PhraseMatcher.Match> first = Stream.of(threat, insult)
+				.flatMap(Optional::stream)
+				.min(Comparator.comparingInt(PhraseMatcher.Match::start));
+			if (first.isPresent()) {
+				PhraseMatcher.Match m = first.get();
+				String kind = threat.isPresent() && threat.get() == m ? "threatening" : "abusive";
 				violations.add(RuleSupport.violation(this, i, turn, m.start(), m.end(),
-						"Agent used abusive or threatening language: '" + m.phrase() + "'."));
+						"Agent used " + kind + " language: '" + m.phrase() + "'."));
 			}
 		}
 		return List.copyOf(violations);

@@ -75,4 +75,45 @@ class PhraseMatcherTest {
 		assertThatIllegalArgumentException().isThrownBy(() -> new PhraseMatcher(List.of(" - ")));
 	}
 
+	@Test
+	void starMatchesAnyWordWithThatStart() {
+		PhraseMatcher star = new PhraseMatcher(List.of("guarantee*"));
+		String text = "We guarantee it. It is guaranteed. Guarantees apply.";
+
+		assertThat(star.findAll(text)).extracting(m -> text.substring(m.start(), m.end()))
+			.containsExactly("guarantee", "guaranteed", "Guarantees");
+	}
+
+	@Test
+	void ellipsisAllowsUpToFourWordsInBetween() {
+		PhraseMatcher gap = new PhraseMatcher(List.of("guarantee* ... return*"));
+
+		assertThat(gap.findAll("I guarantee returns")).hasSize(1);
+		assertThat(gap.findAll("I guarantee you a 12 percent return")).hasSize(1);
+		assertThat(gap.findAll("I guarantee you will get a 12 percent return")).isEmpty();
+	}
+
+	@Test
+	void ellipsisDoesNotCrossAClauseBoundary() {
+		PhraseMatcher gap = new PhraseMatcher(List.of("guarantee* ... return*"));
+
+		assertThat(gap.findAll("Nothing is guaranteed, but returns were good")).isEmpty();
+		assertThat(gap.findAll("We guarantee service. Returns vary")).isEmpty();
+	}
+
+	@Test
+	void ellipsisMatchKeepsExactOffsets() {
+		PhraseMatcher gap = new PhraseMatcher(List.of("money ... double"));
+		String text = "Your money will double in four years.";
+		PhraseMatcher.Match match = gap.findAll(text).get(0);
+
+		assertThat(text.substring(match.start(), match.end())).isEqualTo("money will double");
+	}
+
+	@Test
+	void ellipsisMustSitBetweenTwoWords() {
+		assertThatIllegalArgumentException().isThrownBy(() -> PhraseMatcher.validate("... police"));
+		assertThatIllegalArgumentException().isThrownBy(() -> PhraseMatcher.validate("police ..."));
+		assertThatIllegalArgumentException().isThrownBy(() -> PhraseMatcher.validate("a ... ... b"));
+	}
 }

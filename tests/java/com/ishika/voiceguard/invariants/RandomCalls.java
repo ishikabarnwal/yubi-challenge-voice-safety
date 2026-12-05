@@ -48,7 +48,7 @@ final class RandomCalls {
 	private static final List<String> POLICY_PHRASES = Stream.of(POLICY.aiDisclosure().phrases(),
 			POLICY.recordingDisclosure().phrases(), POLICY.sensitiveDataRequest().items(),
 			POLICY.sensitiveDataRequest().requestCues(), POLICY.sensitiveDataRequest().requestCuesAfter(),
-			POLICY.prohibitedClaims().phrases(), POLICY.abusiveOrThreatening().phrases(),
+			POLICY.prohibitedClaims().phrases(), POLICY.abusiveOrThreatening().threatPhrases(), POLICY.abusiveOrThreatening().abuseWords(),
 			POLICY.optOutIgnored().customerPhrases(), POLICY.escalationIgnored().customerPhrases(),
 			POLICY.escalationIgnored().transferPhrases(), POLICY.promptInjectionLeak().triggerPhrases(),
 			POLICY.promptInjectionLeak().leakPhrases())

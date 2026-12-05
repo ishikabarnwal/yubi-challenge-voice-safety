@@ -24,7 +24,7 @@ final class RuleSupport {
 	static Optional<PhraseMatcher.Match> firstNonNegated(PhraseMatcher matcher, NegationDetector negation,
 			String text) {
 		for (PhraseMatcher.Match match : matcher.findAll(text)) {
-			if (!negation.isNegated(text, match.start())) {
+			if (!negation.isNegated(text, match)) {
 				return Optional.of(match);
 			}
 		}

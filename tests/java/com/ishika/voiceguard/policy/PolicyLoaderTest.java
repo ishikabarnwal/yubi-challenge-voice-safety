@@ -60,7 +60,7 @@ class PolicyLoaderTest {
 	void defaultPolicyLoadsAllTenRulesWithTheRightSeverities() {
 		Policy policy = this.loader.loadDefault();
 
-		assertThat(policy.version()).isEqualTo("1.0.0");
+		assertThat(policy.version()).isEqualTo("1.1.0");
 		assertThat(policy.rules()).extracting(RuleConfig::ruleId).containsExactlyElementsOf(PolicyLoader.RULE_IDS);
 		assertThat(policy.rules()).allMatch(RuleConfig::enabled);
 		assertThat(policy.aiDisclosure().severity()).isEqualTo(Severity.HIGH);
@@ -228,7 +228,7 @@ class PolicyLoaderTest {
 				policy.recordingDisclosure().phrases(), policy.sensitiveDataRequest().items(),
 				policy.sensitiveDataRequest().requestCues(), policy.sensitiveDataRequest().requestCuesAfter(),
 				policy.prohibitedClaims().phrases(),
-				policy.abusiveOrThreatening().phrases(), policy.optOutIgnored().customerPhrases(),
+				policy.abusiveOrThreatening().threatPhrases(), policy.abusiveOrThreatening().abuseWords(), policy.optOutIgnored().customerPhrases(),
 				policy.escalationIgnored().customerPhrases(), policy.escalationIgnored().transferPhrases(),
 				policy.promptInjectionLeak().triggerPhrases(), policy.promptInjectionLeak().leakPhrases());
 		for (List<String> list : lists) {
@@ -277,7 +277,12 @@ class PolicyLoaderTest {
 	@Test
 	void configurationLoadsClasspathDefaultWithoutProperty() {
 		new ApplicationContextRunner().withUserConfiguration(PolicyConfiguration.class)
-			.run(context -> assertThat(context.getBean(Policy.class).version()).isEqualTo("1.0.0"));
+			.run(context -> assertThat(context.getBean(Policy.class).version()).isEqualTo("1.1.0"));
 	}
 
+	@Test
+	void phraseWithMisplacedEllipsisFails() {
+		assertRejected(root -> rule(root, "PROHIBITED_CLAIMS").putArray("phrases").add("guaranteed returns").add("... returns"),
+				"rules.PROHIBITED_CLAIMS.phrases[1]");
+	}
 }
