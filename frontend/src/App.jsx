@@ -7,6 +7,7 @@ import CallList from './components/CallList.jsx'
 import CallDetail from './components/CallDetail.jsx'
 import PolicyPanel from './components/PolicyPanel.jsx'
 import EmptyState from './components/EmptyState.jsx'
+import Landing from './components/Landing.jsx'
 
 const VERDICT_ORDER = { FAIL: 0, REVIEW: 1, QUARANTINE: 2, PASS: 3 }
 
@@ -18,6 +19,7 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [showPolicy, setShowPolicy] = useState(false)
+  const [view, setView] = useState('home') // 'home' or 'audit'
 
   useEffect(() => {
     fetchPolicy().then(setPolicy).catch(() => setPolicy(null))
@@ -29,6 +31,7 @@ export default function App() {
     try {
       const response = await auditJsonl(text)
       setResult({ ...response, inputs: parseInput(text) })
+      setView('audit')
       setVerdictFilter('ALL')
       const worst = [...response.reports].sort(
         (a, b) => VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict] || b.risk_score - a.risk_score,
@@ -77,16 +80,36 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
+  function goHome() {
+    setResult(null)
+    setError(null)
+    setView('home')
+    window.scrollTo(0, 0)
+  }
+
+  if (view === 'home' && !result) {
+    return (
+      <>
+        {error && (
+          <div className="error floating" role="alert">
+            {error}
+          </div>
+        )}
+        <Landing busy={busy} policy={policy} onSample={runSample} onAudit={runAudit} onOpen={() => setView('audit')} />
+      </>
+    )
+  }
+
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <button className="brand" onClick={goHome} title="Back to the home page">
           <img src="/favicon.svg" alt="" width="28" height="28" />
           <div>
             <h1>VoiceGuard</h1>
             <p>Safety and compliance audit for AI voice agent calls</p>
           </div>
-        </div>
+        </button>
         <InputBar busy={busy} onSample={runSample} onAudit={runAudit} />
         <button className="link-button" onClick={() => setShowPolicy((v) => !v)} aria-expanded={showPolicy}>
           {policy ? `Policy v${policy.policy_version}` : 'Policy'}
@@ -102,7 +125,7 @@ export default function App() {
       )}
 
       {!result ? (
-        <EmptyState busy={busy} onSample={runSample} policy={policy} />
+        <EmptyState busy={busy} onSample={runSample} />
       ) : (
         <>
           <Summary

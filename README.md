@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/ishikabarnwal/yubi-challenge-voice-safety/actions/workflows/ci.yml/badge.svg)](https://github.com/ishikabarnwal/yubi-challenge-voice-safety/actions/workflows/ci.yml)
 
+**Live demo:** https://voiceguard-982l.onrender.com (free hosting, so the first visit after a quiet period
+takes about a minute to wake up; then click "Audit the 16 sample calls").
+
 VoiceGuard checks transcripts of AI voice-agent calls (loan collections and investment sales) against ten
 policy rules based on RBI fair-practice and recovery guidelines and basic data privacy. Every call gets a
 verdict, a risk score and the exact words that broke a rule.
