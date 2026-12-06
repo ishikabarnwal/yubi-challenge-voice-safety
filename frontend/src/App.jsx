@@ -102,7 +102,7 @@ export default function App() {
       )}
 
       {!result ? (
-        <EmptyState busy={busy} onSample={runSample} />
+        <EmptyState busy={busy} onSample={runSample} policy={policy} />
       ) : (
         <>
           <Summary
